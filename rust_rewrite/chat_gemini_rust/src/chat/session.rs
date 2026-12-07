@@ -49,10 +49,13 @@ impl ChatSession {
     }
 
     pub fn to_gemini_history(&self) -> Vec<Content> {
-        self.history.iter().map(|msg| Content {
-            role: msg.role.clone(),
-            parts: msg.parts.clone(),
-        }).collect()
+        self.history
+            .iter()
+            .map(|msg| Content {
+                role: msg.role.clone(),
+                parts: msg.parts.clone(),
+            })
+            .collect()
     }
 
     pub fn clear(&mut self) {

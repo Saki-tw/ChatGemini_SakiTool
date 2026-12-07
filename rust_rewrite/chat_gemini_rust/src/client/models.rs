@@ -47,7 +47,10 @@ impl Part {
         Self {
             text: None,
             inline_data: None,
-            file_data: Some(FileDataPart { mime_type, file_uri }),
+            file_data: Some(FileDataPart {
+                mime_type,
+                file_uri,
+            }),
             function_call: None,
             function_response: None,
         }
@@ -163,7 +166,7 @@ pub struct UsageMetadata {
     pub candidates_token_count: u32,
     pub total_token_count: u32,
     #[allow(dead_code)]
-    pub thinking_token_count: Option<u32>, 
+    pub thinking_token_count: Option<u32>,
 }
 
 // --- Context Caching ---

@@ -1,16 +1,16 @@
-use crate::config::Settings;
-use crate::chat::session::ChatSession;
-use crate::codegemini::store::{SimpleVectorStore, VectorDocument};
-use crate::codegemini::embeddings::EmbeddingGenerator;
-use crate::codegemini::walker::FileWalker;
-use crate::codegemini::chunker::Chunker;
-use crate::mcp::client::McpClient;
-use crate::client::imagen::ImagenClient;
 use crate::chat::doctor::Doctor;
+use crate::chat::session::ChatSession;
+use crate::client::imagen::ImagenClient;
+use crate::codegemini::chunker::Chunker;
+use crate::codegemini::embeddings::EmbeddingGenerator;
+use crate::codegemini::store::{SimpleVectorStore, VectorDocument};
+use crate::codegemini::walker::FileWalker;
+use crate::config::Settings;
+use crate::mcp::client::McpClient;
 use colored::Colorize;
+use rust_i18n::t;
 use std::collections::HashMap;
 use std::path::Path;
-use rust_i18n::t;
 
 pub struct AppState<'a> {
     pub settings: &'a mut Settings,
@@ -23,8 +23,10 @@ pub struct AppState<'a> {
 
 pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
     let parts: Vec<&str> = line.split_whitespace().collect();
-    if parts.is_empty() { return true; }
-    
+    if parts.is_empty() {
+        return true;
+    }
+
     let command = parts[0];
     let args = &parts[1..];
 
@@ -50,9 +52,15 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
         "/model" => {
             if let Some(model) = args.first() {
                 state.settings.model_name = model.to_string();
-                println!("{}", t!("model_current", model = state.settings.model_name).cyan());
+                println!(
+                    "{}",
+                    t!("model_current", model = state.settings.model_name).cyan()
+                );
             } else {
-                println!("{}", t!("model_current", model = state.settings.model_name).cyan());
+                println!(
+                    "{}",
+                    t!("model_current", model = state.settings.model_name).cyan()
+                );
             }
         }
         "/doctor" => {
@@ -67,34 +75,38 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
                         Ok(files) => {
                             println!("Found {} files. Processing...", files.len());
                             state.vector_store.clear();
-                            
+
                             for (fpath, content) in files {
                                 let chunks = Chunker::chunk(&content, 100);
                                 for chunk in chunks {
-                                    match state.embedding_generator.generate_embedding(&chunk).await {
+                                    match state.embedding_generator.generate_embedding(&chunk).await
+                                    {
                                         Ok(embedding) => {
                                             state.vector_store.add(VectorDocument {
                                                 file_path: fpath.clone(),
                                                 content: chunk,
                                                 embedding,
                                             });
-                                        },
+                                        }
                                         Err(e) => eprintln!("Failed to embed {}: {}", fpath, e),
                                     }
                                 }
-                                print!("."); 
+                                print!(".");
                                 use std::io::Write;
                                 let _ = std::io::stdout().flush();
                             }
-                            println!("\nIndexing complete. {} chunks stored.", state.vector_store.count());
-                            
+                            println!(
+                                "\nIndexing complete. {} chunks stored.",
+                                state.vector_store.count()
+                            );
+
                             // Save to disk
                             if let Err(e) = state.vector_store.save("codegemini_index.json") {
                                 eprintln!("Failed to save index: {}", e);
                             } else {
                                 println!("Index saved to codegemini_index.json");
                             }
-                        },
+                        }
                         Err(e) => eprintln!("Walk failed: {}", e),
                     }
                 } else {
@@ -114,9 +126,12 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
                         for (doc, score) in results {
                             println!("--- Score: {:.4} ---", score);
                             println!("File: {}", doc.file_path.cyan());
-                            println!("{}\n", doc.content.trim().chars().take(200).collect::<String>());
+                            println!(
+                                "{}\n",
+                                doc.content.trim().chars().take(200).collect::<String>()
+                            );
                         }
-                    },
+                    }
                     Err(e) => eprintln!("Embedding failed: {}", e),
                 }
             }
@@ -129,10 +144,18 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
                 println!("{}", t!("image_generating", prompt = prompt).blue());
                 match state.imagen_client.generate_image(&prompt).await {
                     Ok(path) => {
-                         println!("{} {}", "✓".green(), t!("image_saved", path = path.display()));
-                    },
+                        println!(
+                            "{} {}",
+                            "✓".green(),
+                            t!("image_saved", path = path.display())
+                        );
+                    }
                     Err(e) => {
-                         println!("{} {}", "✗".red(), format!("Image generation failed: {}", e));
+                        println!(
+                            "{} {}",
+                            "✗".red(),
+                            format!("Image generation failed: {}", e)
+                        );
                     }
                 }
             }
@@ -149,16 +172,16 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
                                 Ok(client) => {
                                     state.mcp_clients.insert(name.to_string(), client);
                                     println!("MCP Server '{}' started.", name.green());
-                                },
+                                }
                                 Err(e) => eprintln!("Failed to start MCP: {}", e),
                             }
                         }
-                    },
+                    }
                     "list" => {
                         for (name, _) in state.mcp_clients.iter() {
                             println!("- {}", name);
                         }
-                    },
+                    }
                     "resources" => {
                         if let Some(name) = args.get(1) {
                             if let Some(client) = state.mcp_clients.get_mut(*name) {
@@ -167,7 +190,7 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
                                         for r in res.resources {
                                             println!("- {} ({})", r.name, r.uri);
                                         }
-                                    },
+                                    }
                                     Err(e) => eprintln!("Error: {}", e),
                                 }
                             } else {
@@ -176,16 +199,20 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
                         } else {
                             println!("Usage: /mcp resources <server_name>");
                         }
-                    },
+                    }
                     "prompts" => {
                         if let Some(name) = args.get(1) {
                             if let Some(client) = state.mcp_clients.get_mut(*name) {
                                 match client.list_prompts() {
                                     Ok(res) => {
                                         for p in res.prompts {
-                                            println!("- {} : {}", p.name, p.description.unwrap_or_default());
+                                            println!(
+                                                "- {} : {}",
+                                                p.name,
+                                                p.description.unwrap_or_default()
+                                            );
                                         }
-                                    },
+                                    }
                                     Err(e) => eprintln!("Error: {}", e),
                                 }
                             } else {
@@ -194,7 +221,7 @@ pub async fn handle_command(line: &str, state: &mut AppState<'_>) -> bool {
                         } else {
                             println!("Usage: /mcp prompts <server_name>");
                         }
-                    },
+                    }
                     _ => println!("Unknown MCP subcommand"),
                 }
             }

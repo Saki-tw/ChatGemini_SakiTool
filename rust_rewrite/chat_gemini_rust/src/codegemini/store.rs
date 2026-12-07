@@ -1,8 +1,8 @@
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{BufReader, BufWriter};
 use std::path::Path;
-use anyhow::{Result, Context};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct VectorDocument {
@@ -18,7 +18,9 @@ pub struct SimpleVectorStore {
 
 impl SimpleVectorStore {
     pub fn new() -> Self {
-        Self { documents: Vec::new() }
+        Self {
+            documents: Vec::new(),
+        }
     }
 
     pub fn add(&mut self, doc: VectorDocument) {
@@ -26,7 +28,9 @@ impl SimpleVectorStore {
     }
 
     pub fn search(&self, query_vector: &[f32], top_k: usize) -> Vec<(&VectorDocument, f32)> {
-        let mut scores: Vec<(&VectorDocument, f32)> = self.documents.iter()
+        let mut scores: Vec<(&VectorDocument, f32)> = self
+            .documents
+            .iter()
             .map(|doc| {
                 let score = cosine_similarity(&doc.embedding, query_vector);
                 (doc, score)
@@ -37,11 +41,11 @@ impl SimpleVectorStore {
         scores.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         scores.into_iter().take(top_k).collect()
     }
-    
+
     pub fn clear(&mut self) {
         self.documents.clear();
     }
-    
+
     pub fn count(&self) -> usize {
         self.documents.len()
     }
@@ -65,7 +69,7 @@ fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
     let dot_product: f32 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();
     let norm_a: f32 = a.iter().map(|x| x * x).sum::<f32>().sqrt();
     let norm_b: f32 = b.iter().map(|x| x * x).sum::<f32>().sqrt();
-    
+
     if norm_a == 0.0 || norm_b == 0.0 {
         0.0
     } else {

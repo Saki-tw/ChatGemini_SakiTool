@@ -1,6 +1,6 @@
+use glob::glob;
 use regex::Regex;
 use std::path::PathBuf;
-use glob::glob;
 
 #[derive(Debug)]
 pub struct ParsedInput {
@@ -29,10 +29,14 @@ pub fn parse_input(input: &str) -> ParsedInput {
     let think_regex = Regex::new(r"(?i)\[think:(-?\d+|auto)\]").unwrap();
     if let Some(caps) = think_regex.captures(&clean_text) {
         let val = &caps[1];
-        parsed.thinking_budget = if val == "auto" { Some(-1) } else { val.parse().ok() };
+        parsed.thinking_budget = if val == "auto" {
+            Some(-1)
+        } else {
+            val.parse().ok()
+        };
         clean_text = think_regex.replace(&clean_text, "").to_string();
     }
-    
+
     let no_think_regex = Regex::new(r"(?i)\[no-think\]").unwrap();
     if no_think_regex.is_match(&clean_text) {
         parsed.thinking_budget = Some(0);
@@ -48,11 +52,11 @@ pub fn parse_input(input: &str) -> ParsedInput {
 
     // 3. Parse @filename or 附加 filename
     let file_regex = Regex::new(r"(?i)(?:@|附加\s+)(\S+)").unwrap();
-    
+
     let mut files_to_remove = Vec::new();
     for caps in file_regex.captures_iter(&clean_text) {
         let path_str = &caps[1];
-        
+
         // Glob expansion
         if let Ok(paths) = glob(path_str) {
             for entry in paths {
