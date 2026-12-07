@@ -1,8 +1,8 @@
 use crate::client::rest::GeminiClient;
 use anyhow::Result;
 use reqwest::Response;
-use serde::Serialize;
 use serde::Deserialize;
+use serde::Serialize;
 
 #[derive(Debug, Serialize)]
 struct EmbedContentRequest {
@@ -49,21 +49,20 @@ impl<'a> EmbeddingGenerator<'a> {
     #[allow(dead_code)]
     pub async fn generate_embedding(&self, text: &str) -> Result<Vec<f32>> {
         let url = format!("{}/{}:embedContent", self.client.base_url, self.model);
-        
+
         // Fix: Use client.post which handles auth
         // Previous error: self.client.api_key field access (it's now a method or hidden)
-        
+
         let request = EmbedContentRequest {
             model: self.model.clone(),
             content: ContentPart {
-                parts: vec![TextPart { text: text.to_string() }],
+                parts: vec![TextPart {
+                    text: text.to_string(),
+                }],
             },
         };
 
-        let res: Response = self.client.post(&url).await
-            .json(&request)
-            .send()
-            .await?;
+        let res: Response = self.client.post(&url).await.json(&request).send().await?;
 
         let response: EmbedContentResponse = res.error_for_status()?.json().await?;
         Ok(response.embedding.values)

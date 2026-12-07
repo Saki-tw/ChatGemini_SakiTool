@@ -41,13 +41,13 @@ impl PricingCalculator {
 
     pub fn calculate(&self, model: &str, input_tokens: u32, output_tokens: u32) -> (f64, f64) {
         let pricing = self.get_model_pricing(model);
-        
+
         let input_cost_usd = (input_tokens as f64 / 1_000_000.0) * pricing.input_price_per_1m;
         let output_cost_usd = (output_tokens as f64 / 1_000_000.0) * pricing.output_price_per_1m;
-        
+
         let total_usd = input_cost_usd + output_cost_usd;
         let total_twd = total_usd * self.usd_to_twd;
-        
+
         (total_usd, total_twd)
     }
 }

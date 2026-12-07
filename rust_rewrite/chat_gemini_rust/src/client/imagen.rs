@@ -1,11 +1,11 @@
 use crate::client::rest::GeminiClient;
-use serde::{Deserialize, Serialize};
 use anyhow::Result;
-use reqwest::Response;
-use std::path::PathBuf;
-use tokio::fs;
 use base64::prelude::*;
 use chrono::Local;
+use reqwest::Response;
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use tokio::fs;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,27 +50,29 @@ impl<'a> ImagenClient<'a> {
     }
 
     pub async fn generate_image(&self, prompt: &str) -> Result<PathBuf> {
-        let url = format!("{}/models/imagen-3.0-generate-001:predict", self.client.base_url);
+        let url = format!(
+            "{}/models/imagen-3.0-generate-001:predict",
+            self.client.base_url
+        );
 
         let request = ImagenRequest {
-            instances: vec![ImagenInstance { prompt: prompt.to_string() }],
+            instances: vec![ImagenInstance {
+                prompt: prompt.to_string(),
+            }],
             parameters: ImagenParameters {
                 sample_count: 1,
                 aspect_ratio: "1:1".to_string(),
             },
         };
 
-        let res: Response = self.client.post(&url).await
-            .json(&request)
-            .send()
-            .await?;
+        let res: Response = self.client.post(&url).await.json(&request).send().await?;
 
         let response: ImagenResponse = res.error_for_status()?.json().await?;
 
         if let Some(predictions) = response.predictions {
             if let Some(first) = predictions.first() {
                 let bytes = BASE64_STANDARD.decode(&first.bytes_base64_encoded)?;
-                
+
                 let dir = PathBuf::from("generated_images");
                 if !dir.exists() {
                     fs::create_dir(&dir).await?;
@@ -78,7 +80,7 @@ impl<'a> ImagenClient<'a> {
 
                 let filename = format!("imagen_{}.png", Local::now().format("%Y%m%d_%H%M%S"));
                 let path = dir.join(filename);
-                
+
                 fs::write(&path, bytes).await?;
                 return Ok(path);
             }

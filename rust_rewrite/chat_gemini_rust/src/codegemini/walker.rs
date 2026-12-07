@@ -1,7 +1,7 @@
-use ignore::WalkBuilder;
-use std::path::Path;
 use anyhow::Result;
+use ignore::WalkBuilder;
 use std::fs;
+use std::path::Path;
 
 pub struct FileWalker;
 

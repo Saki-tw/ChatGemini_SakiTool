@@ -1,9 +1,9 @@
+use crate::client::auth::GoogleAuth;
+use crate::config::Settings;
+use anyhow::Result;
 use colored::Colorize;
 use reqwest::Client;
 use std::path::Path;
-use anyhow::Result;
-use crate::config::Settings;
-use crate::client::auth::GoogleAuth;
 
 pub struct Doctor;
 
@@ -15,7 +15,11 @@ impl Doctor {
         // 1. API Connectivity
         print!("• 連接 Google API ... ");
         let client = Client::new();
-        match client.get("https://generativelanguage.googleapis.com").send().await {
+        match client
+            .get("https://generativelanguage.googleapis.com")
+            .send()
+            .await
+        {
             Ok(_) => println!("{}", "OK".green()),
             Err(e) => println!("{} ({})", "FAIL".red(), e),
         }
@@ -36,16 +40,16 @@ impl Doctor {
         print!("• 圖像輸出目錄 (generated_images/) ... ");
         let img_dir = Path::new("generated_images");
         if img_dir.exists() {
-             if img_dir.metadata()?.permissions().readonly() {
-                 println!("{}", "READ-ONLY (Error)".red());
-             } else {
-                 println!("{}", "OK".green());
-             }
+            if img_dir.metadata()?.permissions().readonly() {
+                println!("{}", "READ-ONLY (Error)".red());
+            } else {
+                println!("{}", "OK".green());
+            }
         } else {
-             match std::fs::create_dir(img_dir) {
-                 Ok(_) => println!("{}", "CREATED".yellow()),
-                 Err(e) => println!("{} ({})", "FAIL".red(), e),
-             }
+            match std::fs::create_dir(img_dir) {
+                Ok(_) => println!("{}", "CREATED".yellow()),
+                Err(e) => println!("{} ({})", "FAIL".red(), e),
+            }
         }
 
         println!("\n診斷完成。若有錯誤，請參考文件修復。");
